@@ -4,8 +4,7 @@
 //   START #5 top-right     30 deg
 //   BACK  #6 bottom-right 330 deg
 //   UP    #3 mid-left     180 deg
-// DOWN (#4, 210 deg) and LIGHT (#2, 150 deg) are never labelled: DOWN only ever
-// scrolls, and LIGHT is reserved by the system for the backlight.
+// DOWN #4 is at 210 deg. LIGHT is reserved by the system for the backlight.
 //
 // Labels are drawn CURVED along the bezel using a vector font + drawRadialText.
 // Those aren't supported on every device, so we fall back to vertical stacked
@@ -19,6 +18,7 @@ import Toybox.Math;
 const UI_DEG_START = 30;
 const UI_DEG_BACK  = 330;
 const UI_DEG_UP    = 180;
+const UI_DEG_DOWN  = 210;
 const UI_GREEN = 0x00DD44;
 const UI_RED   = 0xFF4444;
 const UI_BLUE  = 0x33AAFF;

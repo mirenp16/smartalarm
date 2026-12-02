@@ -247,7 +247,7 @@ class PasscodeDelegate extends WatchUi.BehaviorDelegate {
         // In Setup, once the code is saved the confirmation is showing - a second
         // START closes the screen (previously nothing happened here).
         if (_view.isSetMode() && _view.isSaved()) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            closeSet();
             return true;
         }
 
@@ -267,9 +267,16 @@ class PasscodeDelegate extends WatchUi.BehaviorDelegate {
 
     function onBack() as Boolean {
         if (_view.back()) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            closeSet();
         }
         return true;
+    }
+
+    // Continue onboarding only if a code was saved; cancellation just returns.
+    private function closeSet() as Void {
+        var cb = _view.isSaved() ? _view.onOk : null;
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        if (cb != null) { cb.invoke(); }
     }
 
     // Touch ignored so a palm/stray touch can't interfere.

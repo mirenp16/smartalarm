@@ -14,6 +14,25 @@ The watch app owns scheduling, sensor sampling, alerting, and saved settings.
 | `BedsideView` | Run Active Alarm Mode, display status, and drive periodic checks |
 | `RingingView` and `PasscodeView` | Alert, snooze, dismiss, and confirm exit |
 | Menus and pickers | Create alarms and edit a working copy before saving |
+| `SetupGuide` | Compact first-launch setup, saved default passcode choice, and scrollable Help |
+
+## Setup and Help
+
+Setup has three screens, each sized to fit the 265S without scrolling. The
+passcode question uses YES/NO cues next to UP/DOWN. YES opens code entry and
+continues after the saved-code screen closes; cancelling returns to the choice
+without enabling passcodes. NO goes directly to All Set. The summary shows the
+selected default and includes the master code only when passcodes are ON.
+
+The chosen default applies to new alarms. Existing alarms and per-alarm
+overrides are preserved. A completed setup does not appear on later launches,
+and pending ringing/snooze recovery bypasses an unfinished setup.
+
+Help is available from the main menu and never changes settings. It contains
+the detailed Wake Window, Active Alarm Mode, and Passcode explanations. Titles
+and text are centered, with body scrolling confined to a measured rectangle
+clear of the title, footer, and bezel cues. Blank-line spacing is compacted in
+setup so every line fits; Help keeps full rows and exposes the entire text.
 
 ## Scheduling and state
 
@@ -80,10 +99,12 @@ sensor inputs. Test helpers are excluded from release builds.
 Coverage includes wake-window boundaries, awake and walking input, stale or
 missing readings, warm-up, peak expiry, deadlines, rearming, snooze and ringing
 recovery, midnight windows, offset changes, repeat masks, editing, deletion,
-passcodes, picker bounds, and the 20-alarm capacity.
+passcodes, picker bounds, and the 20-alarm capacity. Setup tests also cover both
+default choices, saved-code continuation, cancellation, alarm-session recovery,
+read-only Help, measured font widths/heights, and reaching every Help page's end.
 
-The November 22, 2026 validation on SDK **9.2.0** passed **39 tests in each of
-three runs (117 test executions)**. Both builds completed without warnings.
+The December 3, 2026 validation on SDK **9.2.0** passed **45 tests in each of
+three runs (135 test executions)**. Both builds completed without warnings.
 The tested source, resources, build settings, and runner still match the saved
 verification hashes; documentation is checked separately.
 

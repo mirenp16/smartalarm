@@ -6,6 +6,12 @@ look for a wake opportunity while keeping your selected time as the deadline.
 
 ## Set an alarm
 
+First launch shows three short setup screens: Active Alarm Mode, your passcode
+choice, and All Set. UP chooses YES and DOWN chooses NO beside the highlighted
+button cues. YES opens code entry; saving the code enables passcodes by default
+for new alarms. NO disables that default. Existing alarms keep their settings.
+The main menu's **Help** entry contains three detailed, scrollable pages.
+
 1. Choose **Add Alarm**, set the time and options, then **Save**.
 2. For an existing alarm, change its settings and choose **Done** or press BACK
    to save.
@@ -39,7 +45,8 @@ after the original alarm time.
 | Default passcode | `0000`; change it in Passcode Setup |
 | Recovery code | `1234`; shown and prefilled after five wrong attempts |
 
-Passcodes are enabled by default and provide wake-up friction, not security.
+Your setup choice sets the passcode default for new alarms. Each alarm can
+override it in its settings. Passcodes provide wake-up friction, not security.
 The alarm keeps alerting during dismissal code entry. An exit code prompt also
 continues checking for due alarms. A backup alarm within two hours keeps Active
 Alarm Mode open after dismissal.
@@ -128,7 +135,7 @@ From the repository root, run:
 python3 scripts/test.py 3
 ```
 
-This builds release and test executables and runs **39 native Monkey C tests**
+This builds release and test executables and runs **45 native Monkey C tests**
 three times in the Garmin simulator. The runner uses `CIQ_SDK` if set; otherwise
 it reads Garmin's macOS SDK configuration. Generated logs, binaries, and
 `verification.json` go in `bin/validation/`. Its generated signing key is for

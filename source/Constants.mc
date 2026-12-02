@@ -39,6 +39,8 @@ const MASTER_PASSCODE  = "1234";
 // can simply confirm and get out.
 const PASSCODE_MAX_TRIES = 5;
 const DEFAULT_PASSCODE_ON = true;  // per-alarm "Passcode" toggle default
+const KEY_DEFAULT_PASSCODE_ON = "defaultPasscodeOn";
+const KEY_SETUP_COMPLETE = "setupComplete";
 
 // How long the BACK half of the BACK-then-UP exit stays armed before it lapses.
 const EXIT_ARM_SECS = 15;

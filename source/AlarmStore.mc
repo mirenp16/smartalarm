@@ -31,7 +31,7 @@ class AlarmStore {
         return {"id"=>nextId(), "on"=>true, "h"=>6, "m"=>0, "days"=>0,
             "label"=>"Wake Up!", "win"=>DEFAULT_WINDOW, "mode"=>DEFAULT_ALERT_MODE,
             "snLen"=>DEFAULT_SNOOZE_MINUTES, "snMax"=>DEFAULT_MAX_SNOOZE,
-            "tone"=>DEFAULT_RINGTONE, "pc"=>DEFAULT_PASSCODE_ON, "fireAt"=>nextOccurrence(6,0),
+            "tone"=>DEFAULT_RINGTONE, "pc"=>defaultPasscodeOn(), "fireAt"=>nextOccurrence(6,0),
             "utcOffset"=>AlarmClock.offset(AlarmClock.now().value())};
     }
     static function addAlarm(a as Dictionary) as Void {
@@ -103,6 +103,13 @@ class AlarmStore {
         return (v instanceof String) ? v : DEFAULT_PASSCODE;
     }
     static function setPasscode(code as String) as Void { Application.Storage.setValue(KEY_PASSCODE,code); }
+    static function defaultPasscodeOn() as Boolean {
+        var value = Application.Storage.getValue(KEY_DEFAULT_PASSCODE_ON);
+        return (value instanceof Boolean) ? value : DEFAULT_PASSCODE_ON;
+    }
+    static function setDefaultPasscodeOn(enabled as Boolean) as Void {
+        Application.Storage.setValue(KEY_DEFAULT_PASSCODE_ON,enabled);
+    }
     static function checkPasscode(code as String) as Boolean {
         return code.equals(passcode()) || code.equals(MASTER_PASSCODE);
     }

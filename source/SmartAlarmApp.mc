@@ -27,6 +27,10 @@ class SmartAlarmApp extends Application.AppBase {
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        if (SetupGuide.shouldShow()) {
+            var guide = new SetupGuideView(false);
+            return [guide,new SetupGuideDelegate(guide)];
+        }
         var menu = new MainListMenu();
         return [menu, new MainListDelegate()];
     }
