@@ -24,6 +24,13 @@ continues after the saved-code screen closes; cancelling returns to the choice
 without enabling passcodes. NO goes directly to All Set. The summary shows the
 selected default and includes the master code only when passcodes are ON.
 
+The answer stays pending on All Set and is saved, with setup marked complete,
+only when DONE is pressed. Going back from All Set discards it, so changing the
+answer on the way back saves the new one. BACK on the first setup screen is
+labelled LATER: it opens the main list without completing setup, so setup
+returns on the next launch. A code saved after YES is stored immediately,
+independent of the pending answer.
+
 The chosen default applies to new alarms. Existing alarms and per-alarm
 overrides are preserved. A completed setup does not appear on later launches,
 and pending ringing/snooze recovery bypasses an unfinished setup.
@@ -102,13 +109,15 @@ Coverage includes wake-window boundaries, awake and walking input, stale or
 missing readings, warm-up, peak expiry, deadlines, rearming, snooze and ringing
 recovery, midnight windows, offset changes, repeat masks, editing, deletion,
 passcodes, picker bounds, and the 20-alarm capacity. Setup tests also cover both
-default choices, saved-code continuation, cancellation, alarm-session recovery,
+default choices, saving only on DONE, backing out of All Set and changing the
+answer, saved-code continuation, cancellation, alarm-session recovery,
 read-only Help, measured font widths/heights, and reaching every Help page's end.
 
-The December 3, 2026 validation on SDK **9.2.0** passed **45 tests in each of
-three runs (135 test executions)**. Both builds completed without warnings.
-The tested source, resources, build settings, and runner still match the saved
-verification hashes; documentation is checked separately.
+A passing validation on SDK **9.2.0** runs **45 tests in each of three runs
+(135 test executions)**, with both builds completing without warnings.
+`verification.json` records hashes of the tested source, resources, build
+settings, and runner, so rerun the suite after changing any of them.
+Documentation is not part of the hashed inputs.
 
 Generated evidence lives under `bin/validation/`:
 

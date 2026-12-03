@@ -20,6 +20,8 @@ function setupNoChoicePersistsWithoutChangingSavedAlarms(logger as Test.Logger) 
     Test.assert(!view.advance() && view.page == 1);
     Test.assert(!view.advance() && view.page == 1); // START cannot skip the question.
     Test.assert(view.choosePasscode(false) && view.page == 2);
+    Test.assert(!SetupGuide.completed()); // Saved only on DONE.
+    Test.assert(view.advance()); // DONE saves and returns to the main menu.
     AlarmStore.invalidate();
     Test.assert(SetupGuide.completed() && !AlarmStore.defaultPasscodeOn());
     Test.assert(!AlarmStore.passcodeOn(AlarmStore.newAlarm()));
@@ -27,7 +29,6 @@ function setupNoChoicePersistsWithoutChangingSavedAlarms(logger as Test.Logger) 
     Test.assert(AlarmStore.passcodeOn({})); // Legacy saved-alarm fallback stays ON.
     Test.assert(AlarmStore.passcode().equals("5678"));
     Test.assert(SetupGuide.text(2,false).find("Master Code") == null);
-    Test.assert(view.advance()); // DONE can now return to the main menu.
     return true;
 }
 
@@ -56,7 +57,9 @@ function setupYesRequiresSavedCodeBeforeEnabling(logger as Test.Logger) as Boole
     var callback=code.onOk;
     Test.assert(callback != null);
     callback.invoke();
-    Test.assert(view.page == 2 && SetupGuide.completed());
+    Test.assert(view.page == 2 && !SetupGuide.completed());
+    Test.assert(view.advance());
+    Test.assert(SetupGuide.completed());
     AlarmStore.invalidate();
     Test.assert(AlarmStore.defaultPasscodeOn());
     Test.assert(AlarmStore.passcodeOn(AlarmStore.newAlarm()));
@@ -94,6 +97,22 @@ function setupBackNavigationDoesNotSaveAnAnswer(logger as Test.Logger) as Boolea
     view.passcodeSaved(); // A cancelled/old callback cannot finish a different page.
     Test.assert(!SetupGuide.completed() && AlarmStore.defaultPasscodeOn());
     Test.assert(!view.previous());
+    // Answering, then backing out of All Set, saves nothing either.
+    view.advance();
+    Test.assert(view.choosePasscode(false) && view.page == 2);
+    Test.assert(view.previous() && view.page == 1);
+    Test.assert(view.previous() && view.page == 0);
+    Test.assert(!view.previous());
+    Test.assert(!SetupGuide.completed() && AlarmStore.defaultPasscodeOn());
+    // Changing the answer on the way back is what gets saved.
+    view.advance();
+    view.choosePasscode(false);
+    view.previous();
+    Test.assert(view.choosePasscode(true));
+    view.passcodeSaved();
+    Test.assert(view.page == 2 && view.advance());
+    AlarmStore.invalidate();
+    Test.assert(SetupGuide.completed() && AlarmStore.defaultPasscodeOn());
     return true;
 }
 

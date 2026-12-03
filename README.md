@@ -10,6 +10,10 @@ First launch shows three short setup screens: Active Alarm Mode, your passcode
 choice, and All Set. UP chooses YES and DOWN chooses NO beside the highlighted
 button cues. YES opens code entry; saving the code enables passcodes by default
 for new alarms. NO disables that default. Existing alarms keep their settings.
+All Set shows your answer, and it is saved when you press **DONE**. Choosing
+**LATER** on the first screen, or going back and leaving before DONE, saves
+nothing, so setup appears again on the next launch. A code you enter after YES
+is saved straight away.
 The main menu's **Help** entry contains three detailed, scrollable pages.
 
 1. Choose **Add Alarm**, set the time and options, then **Save**.

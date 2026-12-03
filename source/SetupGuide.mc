@@ -19,6 +19,12 @@ class SetupGuide {
         return help ? ["Wake Window","Active Alarm Mode","Passcode"][page]
                     : ["Active Alarm Mode","Passcode","All Set!"][page];
     }
+    // All Set page. Shows the answer about to be saved, which is only
+    // committed when the user presses DONE.
+    static function summary(enabled as Boolean) as String {
+        return (enabled ? "Passcode: ON|Master Code: " + MASTER_PASSCODE : "Passcode: OFF")
+            + "||Add an alarm and turn it ON.|Keep 'Active Alarm Mode'|open overnight.||See Help in the main|menu for more details.";
+    }
     static function text(page as Number, help as Boolean) as String {
         if (!help) {
             if (page == 0) {
@@ -28,9 +34,7 @@ class SetupGuide {
             if (page == 1) {
                 return "A passcode adds a little|resistance to stopping|the alarm, making it harder|to turn it off half-asleep|and go back to sleep.||Turn ON passcode?";
             }
-            var enabled = AlarmStore.defaultPasscodeOn();
-            return (enabled ? "Passcode: ON|Master Code: " + MASTER_PASSCODE : "Passcode: OFF")
-                + "||Add an alarm and turn it ON.|Keep 'Active Alarm Mode'|open overnight.||More details are in the|'Help' menu!";
+            return summary(AlarmStore.defaultPasscodeOn());
         }
         if (page == 0) {
             return "What is it?||This window gives the app|time to look for a wake|opportunity before your|set alarm time.||"
@@ -44,9 +48,9 @@ class SetupGuide {
                 + "Exiting the \"Active Alarm|Mode\" will cause the alarms|to not work!";
         }
         return "What is it?||A passcode adds a little|resistance to stopping|the alarm, making it harder|to turn it off half-asleep|and go back to sleep.||"
-            + "To dismiss the alarm,|press BACK, then UP.|Then, Enter your code|if enabled!||"
+            + "To dismiss the alarm,|press BACK, then UP.|Then enter your code|if it's enabled.||"
             + "UP / DOWN changes a digit.|START enters it.||Master code: " + MASTER_PASSCODE + "||"
-            + "Change your code in the|'Passcode' Setup. Your code|is the same across all alarms.||"
+            + "Change your code in|'Passcode Setup' on the|main menu. One code is|shared by all alarms.||"
             + "The master code always|works if you forget yours!";
     }
 }
@@ -57,6 +61,8 @@ class SetupGuideView extends WatchUi.View {
     public var page as Number = 0;
     private var _help as Boolean;
     private var _awaitingCode as Boolean = false;
+    // Answer shown on All Set; saved only when DONE is pressed.
+    private var _choice as Boolean = DEFAULT_PASSCODE_ON;
     private var _first as Number = 0;
     private var _visible as Number = 1;
     private var _lines as Array = [];
@@ -112,7 +118,8 @@ class SetupGuideView extends WatchUi.View {
         _bottom = _help ? h*75/100 : h*84/100;
         _titleH = dc.getFontHeight(_titleFont)+2;
         _lineH = dc.getFontHeight(_bodyFont)+2;
-        _lines = wrapped(dc,SetupGuide.text(page,_help),_bodyFont);
+        var body = (!_help && page == 2) ? SetupGuide.summary(_choice) : SetupGuide.text(page,_help);
+        _lines = wrapped(dc,body,_bodyFont);
         _titles = wrapped(dc,SetupGuide.title(page,_help),_titleFont);
         _visible = (_bottom-_top)/_lineH;
         if (_visible < 1) { _visible = 1; }
@@ -138,7 +145,12 @@ class SetupGuideView extends WatchUi.View {
     }
     function advance() as Boolean {
         if (isChoice()) { return false; }
-        if (page == 2) { return true; }
+        if (page == 2) {
+            // Commit the answer only on DONE, so going back never leaves
+            // a half-finished setup marked complete.
+            if (!_help) { SetupGuide.finish(_choice); }
+            return true;
+        }
         page++; _first = 0; WatchUi.requestUpdate();
         return false;
     }
@@ -157,7 +169,7 @@ class SetupGuideView extends WatchUi.View {
         if (isChoice() && _awaitingCode) { completeChoice(true); }
     }
     private function completeChoice(enabled as Boolean) as Void {
-        SetupGuide.finish(enabled);
+        _choice = enabled;
         _awaitingCode = false;
         page = 2; _first = 0; _builtPage = -1;
         WatchUi.requestUpdate();
@@ -190,7 +202,8 @@ class SetupGuideView extends WatchUi.View {
                 if (_first+_visible < _lines.size()) { Ui.scrollArrow(dc,_w,_h,false); }
             }
         }
-        Ui.back(dc,_w,_h,page == 0 ? "EXIT" : "BACK");
+        // Leaving setup early doesn't complete it, so it returns next launch.
+        Ui.back(dc,_w,_h,page == 0 ? (_help ? "EXIT" : "LATER") : "BACK");
         dc.setColor(0x777777,Graphics.COLOR_TRANSPARENT);
         dc.drawText(_w/2,_h*90/100,Graphics.FONT_XTINY,(page+1).format("%d")+" / 3",center);
     }
