@@ -121,6 +121,8 @@ function helpFitsMeasured265SLayoutAndScrollsToEnd(logger as Test.Logger) as Boo
         Test.assert(!view.choosePasscode(false)); // Help cannot alter preferences.
         view.scroll(-1000);
         Test.assert(view.layoutInfo()[0] == 0);
+        view.scroll(1); view.onUpdate(dc); // Both arrows are rendered mid-page.
+        Test.assert(view.layoutInfo()[0] == 1);
         view.scroll(1000); view.onUpdate(dc);
         var end=view.layoutInfo();
         Test.assert(count > info[1] && end[0]+end[1] == count);

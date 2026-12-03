@@ -47,6 +47,26 @@ class Ui {
         at(dc, w, h, UI_DEG_UP, UI_BLUE, l);
     }
 
+    // Draw an actual arrow rather than a font glyph, so the cue also works
+    // when the device font has no arrow characters. Keep it beside the bezel.
+    static function scrollArrow(dc as Graphics.Dc, w as Number, h as Number,
+                                up as Boolean) as Void {
+        var deg = up ? UI_DEG_UP : UI_DEG_DOWN;
+        at(dc,w,h,deg,UI_BLUE,null);
+        var rad = deg.toFloat()*0.0174533;
+        var r = w/2-29;
+        var x = (w/2+r*Math.cos(rad)).toNumber();
+        var y = (h/2-r*Math.sin(rad)).toNumber();
+        var tip = up ? y-7 : y+7;
+        var wing = up ? tip+6 : tip-6;
+        dc.setColor(UI_BLUE,Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        dc.drawLine(x,y-7,x,y+7);
+        dc.drawLine(x,tip,x-5,wing);
+        dc.drawLine(x,tip,x+5,wing);
+        dc.setPenWidth(1);
+    }
+
     // Curved-or-vertical text at a bezel angle. `size` sets the vector font size.
     static function label(dc as Graphics.Dc, w as Number, h as Number,
                           deg as Number, color as Number, text as String) as Void {

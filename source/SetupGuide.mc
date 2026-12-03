@@ -186,8 +186,8 @@ class SetupGuideView extends WatchUi.View {
                 dc.setColor(0xAAAAAA,Graphics.COLOR_TRANSPARENT);
                 var hint = (_first+_visible < _lines.size()) ? "Scroll for more" : "End of page";
                 dc.drawText(_w/2,_h*81/100,Graphics.FONT_XTINY,hint,center);
-                if (_first > 0) { Ui.at(dc,_w,_h,UI_DEG_UP,UI_BLUE,null); }
-                if (_first+_visible < _lines.size()) { Ui.at(dc,_w,_h,UI_DEG_DOWN,UI_BLUE,null); }
+                if (_first > 0) { Ui.scrollArrow(dc,_w,_h,true); }
+                if (_first+_visible < _lines.size()) { Ui.scrollArrow(dc,_w,_h,false); }
             }
         }
         Ui.back(dc,_w,_h,page == 0 ? "EXIT" : "BACK");

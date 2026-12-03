@@ -33,6 +33,8 @@ the detailed Wake Window, Active Alarm Mode, and Passcode explanations. Titles
 and text are centered, with body scrolling confined to a measured rectangle
 clear of the title, footer, and bezel cues. Blank-line spacing is compacted in
 setup so every line fits; Help keeps full rows and exposes the entire text.
+Blue arrows beside UP/DOWN indicate available scroll directions. The down arrow
+disappears at the end, and the up arrow appears once text has been scrolled.
 
 ## Scheduling and state
 
