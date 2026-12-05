@@ -14,13 +14,18 @@ The watch app owns scheduling, sensor sampling, alerting, and saved settings.
 | `BedsideView` | Run Active Alarm Mode, display status, and drive periodic checks |
 | `RingingView` and `PasscodeView` | Alert, snooze, dismiss, and confirm exit |
 | Menus and pickers | Create alarms and edit a working copy before saving |
-| `SetupGuide` | Compact first-launch setup, saved default passcode choice, and scrollable Help |
+| `SetupGuide` | First-launch setup, saved default passcode choice, and scrollable Help |
 
 ## Setup and Help
 
-Setup has three screens, each sized to fit the 265S without scrolling. The
-passcode question uses YES/NO cues next to UP/DOWN. YES opens code entry and
-continues after the saved-code screen closes; cancelling returns to the choice
+Setup has three screens. The first scrolls and includes the Sleep Mode/Touch OFF
+note. NEXT and LATER stay disabled until the final lines have been displayed.
+Returning to that page during the same setup keeps it unlocked; leaving and
+relaunching unfinished setup requires reading it again. The passcode question
+fits the 265S without scrolling. All Set scrolls through the selected default
+explanation, master code when ON, and next steps. The passcode question uses YES/NO
+cues next to UP/DOWN. YES opens code entry and continues after the saved-code
+screen closes; cancelling returns to the choice
 without enabling passcodes. NO goes directly to All Set. The summary shows the
 selected default and includes the master code only when passcodes are ON.
 
@@ -31,6 +36,10 @@ labelled LATER: it opens the main list without completing setup, so setup
 returns on the next launch. A code saved after YES is stored immediately,
 independent of the pending answer.
 
+Passcode Setup in the main menu has a Default Passcodes switch and a separate
+Change Passcode action. The switch saves immediately; changing it does not
+change the shared code or setup completion.
+
 The chosen default applies to new alarms. Existing alarms and per-alarm
 overrides are preserved. A completed setup does not appear on later launches,
 and pending ringing/snooze recovery bypasses an unfinished setup.
@@ -39,7 +48,8 @@ Help is available from the main menu and never changes settings. It contains
 the detailed Wake Window, Active Alarm Mode, and Passcode explanations. Titles
 and text are centered, with body scrolling confined to a measured rectangle
 clear of the title, footer, and bezel cues. Blank-line spacing is compacted in
-setup so every line fits; Help keeps full rows and exposes the entire text.
+the compact passcode question so every line fits; Help keeps full rows and
+exposes the entire text.
 Blue arrows beside UP/DOWN indicate available scroll directions. The down arrow
 disappears at the end, and the up arrow appears once text has been scrolled.
 
@@ -109,12 +119,13 @@ Coverage includes wake-window boundaries, awake and walking input, stale or
 missing readings, warm-up, peak expiry, deadlines, rearming, snooze and ringing
 recovery, midnight windows, offset changes, repeat masks, editing, deletion,
 passcodes, picker bounds, and the 20-alarm capacity. Setup tests also cover both
-default choices, saving only on DONE, backing out of All Set and changing the
-answer, saved-code continuation, cancellation, alarm-session recovery,
-read-only Help, measured font widths/heights, and reaching every Help page's end.
+default choices, scrolling before leaving the first setup page, saving only on
+DONE, backing out of All Set and changing the answer, saved-code continuation,
+cancellation, alarm-session recovery, read-only Help, changing the default after setup without changing saved alarms,
+measured font widths/heights, and reaching every Help page's end.
 
-A passing validation on SDK **9.2.0** runs **45 tests in each of three runs
-(135 test executions)**, with both builds completing without warnings.
+A passing validation on SDK **9.2.0** runs **47 tests in each of three runs
+(141 test executions)**, with both builds completing without warnings.
 `verification.json` records hashes of the tested source, resources, build
 settings, and runner, so rerun the suite after changing any of them.
 Documentation is not part of the hashed inputs.

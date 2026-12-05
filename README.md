@@ -6,14 +6,16 @@ look for a wake opportunity while keeping your selected time as the deadline.
 
 ## Set an alarm
 
-First launch shows three short setup screens: Active Alarm Mode, your passcode
-choice, and All Set. UP chooses YES and DOWN chooses NO beside the highlighted
+First launch shows three setup screens: Active Alarm Mode, your passcode
+choice, and All Set. Scroll to the bottom of the first screen to unlock NEXT
+and LATER. UP chooses YES and DOWN chooses NO beside the highlighted
 button cues. YES opens code entry; saving the code enables passcodes by default
 for new alarms. NO disables that default. Existing alarms keep their settings.
 All Set shows your answer, and it is saved when you press **DONE**. Choosing
 **LATER** on the first screen, or going back and leaving before DONE, saves
 nothing, so setup appears again on the next launch. A code you enter after YES
 is saved straight away.
+All Set is scrollable and explains the default for new alarms.
 The main menu's **Help** entry contains three detailed, scrollable pages.
 
 1. Choose **Add Alarm**, set the time and options, then **Save**.
@@ -46,11 +48,15 @@ after the original alarm time.
 | Snooze while ringing | Press START to reveal controls, then START again |
 | Dismiss or exit Active Alarm Mode | BACK then UP; enter the passcode if enabled |
 | Passcode entry | UP/DOWN changes a digit; START advances or submits |
+| Default Passcodes | ON/OFF in Passcode Setup; applies to new alarms only |
 | Default passcode | `0000`; change it in Passcode Setup |
 | Recovery code | `1234`; shown and prefilled after five wrong attempts |
 
-Your setup choice sets the passcode default for new alarms. Each alarm can
-override it in its settings. Passcodes provide wake-up friction, not security.
+Your setup choice sets the passcode default for new alarms. Change it later in
+**Passcode Setup → Default Passcodes**; the switch saves immediately. Use
+**Change Passcode** in that menu to change the shared code. Existing alarms keep
+their settings, and each alarm can override the default in its settings.
+Passcodes provide wake-up friction, not security.
 The alarm keeps alerting during dismissal code entry. An exit code prompt also
 continues checking for due alarms. A backup alarm within two hours keeps Active
 Alarm Mode open after dismissal.
@@ -139,7 +145,7 @@ From the repository root, run:
 python3 scripts/test.py 3
 ```
 
-This builds release and test executables and runs **45 native Monkey C tests**
+This builds release and test executables and runs **47 native Monkey C tests**
 three times in the Garmin simulator. The runner uses `CIQ_SDK` if set; otherwise
 it reads Garmin's macOS SDK configuration. Generated logs, binaries, and
 `verification.json` go in `bin/validation/`. Its generated signing key is for

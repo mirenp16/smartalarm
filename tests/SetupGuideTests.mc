@@ -9,6 +9,52 @@ function guideTestBitmap() as Graphics.BufferedBitmap {
     return ref.get() as Graphics.BufferedBitmap;
 }
 
+(:testSupport)
+function readSetupIntro(view as SetupGuideView) as Void {
+    var bitmap=guideTestBitmap();
+    var dc=bitmap.getDc();
+    view.onUpdate(dc);
+    view.scroll(1000);
+    view.onUpdate(dc);
+    Test.assert(view.canLeavePage());
+    Test.assert(!view.advance() && view.page == 1);
+}
+
+(:test)
+function setupIntroRequiresScrollingBeforeNextOrLater(logger as Test.Logger) as Boolean {
+    resetFixture();
+    var bitmap=guideTestBitmap();
+    var dc=bitmap.getDc();
+    var view=new SetupGuideView(false);
+    var delegate=new SetupGuideDelegate(view);
+    // START and BACK cannot bypass an unread page, even before layout.
+    Test.assert(!view.canLeavePage());
+    delegate.onSelect(); delegate.onBack();
+    Test.assert(view.page == 0 && !SetupGuide.completed());
+    view.onUpdate(dc);
+    var top=view.layoutInfo();
+    Test.assert(top[0] == 0 && top[1] < top[2].size());
+    view.scroll(1); view.onUpdate(dc);
+    Test.assert(!view.canLeavePage());
+    delegate.onSelect(); delegate.onBack();
+    Test.assert(view.page == 0);
+    view.scroll(1000);
+    Test.assert(!view.canLeavePage()); // Scrolling alone is not a rendered page.
+    view.onUpdate(dc);
+    var end=view.layoutInfo();
+    Test.assert(end[0]+end[1] == end[2].size());
+    var endLines=end[2] as Array;
+    Test.assert((endLines[endLines.size()-1] as String).equals("closing the app!"));
+    Test.assert(view.canLeavePage() && !SetupGuide.completed());
+    view.scroll(-1000); view.onUpdate(dc);
+    Test.assert(view.canLeavePage()); // Reading is remembered on this visit.
+    Test.assert(!view.advance() && view.page == 1);
+    Test.assert(view.previous() && view.page == 0 && view.canLeavePage());
+    var reopened=new SetupGuideView(false);
+    Test.assert(!reopened.canLeavePage() && SetupGuide.shouldShow());
+    return true;
+}
+
 (:test)
 function setupNoChoicePersistsWithoutChangingSavedAlarms(logger as Test.Logger) as Boolean {
     resetFixture();
@@ -17,7 +63,7 @@ function setupNoChoicePersistsWithoutChangingSavedAlarms(logger as Test.Logger) 
     AlarmStore.addAlarm(existing);
     var view=new SetupGuideView(false);
     Test.assert(!view.choosePasscode(false));
-    Test.assert(!view.advance() && view.page == 1);
+    readSetupIntro(view);
     Test.assert(!view.advance() && view.page == 1); // START cannot skip the question.
     Test.assert(view.choosePasscode(false) && view.page == 2);
     Test.assert(!SetupGuide.completed()); // Saved only on DONE.
@@ -37,7 +83,7 @@ function setupYesRequiresSavedCodeBeforeEnabling(logger as Test.Logger) as Boole
     resetFixture();
     AlarmStore.setDefaultPasscodeOn(false);
     var view=new SetupGuideView(false);
-    view.advance();
+    readSetupIntro(view);
     Test.assert(view.choosePasscode(true));
     Test.assert(view.page == 1 && !SetupGuide.completed());
     var cancelled=new PasscodeView(PC_MODE_SET,view.method(:passcodeSaved));
@@ -91,7 +137,7 @@ function setupBackNavigationDoesNotSaveAnAnswer(logger as Test.Logger) as Boolea
     resetFixture();
     var view=new SetupGuideView(false);
     Test.assert(!view.previous());
-    view.advance();
+    readSetupIntro(view);
     Test.assert(view.choosePasscode(true));
     Test.assert(view.previous() && view.page == 0);
     view.passcodeSaved(); // A cancelled/old callback cannot finish a different page.
@@ -154,7 +200,7 @@ function helpFitsMeasured265SLayoutAndScrollsToEnd(logger as Test.Logger) as Boo
 }
 
 (:test)
-function compactSetupFitsEveryLineWithoutScrolling(logger as Test.Logger) as Boolean {
+function setupLayoutFitsCompactQuestionAndScrollablePages(logger as Test.Logger) as Boolean {
     resetFixture();
     var bitmap=guideTestBitmap();
     var dc=bitmap.getDc();
@@ -165,15 +211,26 @@ function compactSetupFitsEveryLineWithoutScrolling(logger as Test.Logger) as Boo
             var info=view.layoutInfo();
             var lines=info[2] as Array;
             logger.debug("Setup page "+p+": height "+info[11]+" / "+(info[6]-info[5])+", rows "+info[2].size());
-            Test.assert(info[0] == 0 && info[1] == info[2].size());
-            Test.assert(info[11] <= info[6]-info[5]);
+            Test.assert(info[0] == 0);
+            if (p != 1) {
+                Test.assert(info[1] < info[2].size());
+                Test.assert(info[5]+info[1]*info[7] <= info[6]);
+            } else {
+                Test.assert(info[1] == info[2].size());
+                Test.assert(info[11] <= info[6]-info[5]);
+            }
             Test.assert(36+info[3].size()*info[8] < info[5]);
             for (var l=0;l<lines.size();l++) {
                 Test.assert(dc.getTextWidthInPixels(lines[l],info[10]) <= info[4]);
             }
-            view.scroll(1000);
-            Test.assert(view.layoutInfo()[0] == 0);
-            if (p == 0) { view.advance(); }
+            if (p == 0) { readSetupIntro(view); }
+            else {
+                view.scroll(1000);
+                view.onUpdate(dc);
+                var end=view.layoutInfo();
+                if (p == 1) { Test.assert(end[0] == 0); }
+                else { Test.assert(end[0]+end[1] == lines.size()); }
+            }
             if (p == 1) {
                 view.choosePasscode(choice == 1);
                 if (choice == 1) { view.passcodeSaved(); }

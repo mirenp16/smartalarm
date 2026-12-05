@@ -181,9 +181,8 @@ class MainListDelegate extends WatchUi.Menu2InputDelegate {
             WatchUi.switchToView(guide,new SetupGuideDelegate(guide),WatchUi.SLIDE_LEFT);
 
         } else if (id == :passcode) {
-            // Set the global code. It's shared by every alarm.
-            var pv = new PasscodeView(PC_MODE_SET, null);
-            WatchUi.pushView(pv, new PasscodeDelegate(pv), WatchUi.SLIDE_LEFT);
+            var settings = new PasscodeSetupMenu();
+            WatchUi.pushView(settings, new PasscodeSetupDelegate(), WatchUi.SLIDE_LEFT);
 
         } else if (id == :add) {
             if (AlarmStore.isFull()) {
