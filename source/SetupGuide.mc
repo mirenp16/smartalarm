@@ -48,7 +48,8 @@ class SetupGuide {
             return "What is it|and|why is it needed?||This screen checks the|time and collects sensor|data near your wake window.||"
                 + "The app cannot trigger|alarms in the background|due to Garmin's developer|restrictions.||"
                 + "Before bed, ensure alarm is|on, activate the 'Active Alarm|Mode' and leave it running|overnight.||"
-                + "Exiting the \"Active Alarm|Mode\" will cause the alarms|to not work!";
+                + "Exiting the \"Active Alarm|Mode\" will cause the alarms|to not work!||"
+                + "Enable 'Sleep Mode'|with 'Touch' turned OFF|to help prevent accidental|palm gestures from|closing the app!";
         }
         return "What is it?||A passcode adds a little|resistance to stopping|the alarm, making it harder|to turn it off half-asleep|and go back to sleep.||"
             + "To dismiss the alarm,|press 'BACK', then 'UP'.|Then enter your code|if it's enabled.||"
