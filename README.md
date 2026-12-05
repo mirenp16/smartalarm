@@ -69,8 +69,9 @@ on them; device settings can affect alerts.
 A repeating alarm remains **ON** for its scheduled days. A Once alarm switches
 **OFF** when it rings; turn Status ON and save to schedule it again.
 
-Snooze delays the next ring by your chosen interval. Dismissal completes the
-scheduled occurrence. If you want to sleep until the original set time, reopen
+Snooze delays the next ring by your chosen interval. Each alarm keeps its own
+pending snooze; dismissing or snoozing a different alarm preserves it. Pending
+snoozes are served in deadline order. Dismissal completes the scheduled occurrence. If you want to sleep until the original set time, reopen
 Active Alarm Mode before that time to rearm a dismissed repeating alarm. It then
 waits for the set time. At or after that time, reopening leaves the occurrence
 completed and uses the next scheduled repeat. Pending snooze and ringing
@@ -145,7 +146,7 @@ From the repository root, run:
 python3 scripts/test.py 3
 ```
 
-This builds release and test executables and runs **47 native Monkey C tests**
+This builds release and test executables and runs **53 native Monkey C tests**
 three times in the Garmin simulator. The runner uses `CIQ_SDK` if set; otherwise
 it reads Garmin's macOS SDK configuration. Generated logs, binaries, and
 `verification.json` go in `bin/validation/`. Its generated signing key is for

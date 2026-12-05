@@ -5,6 +5,7 @@ import Toybox.Lang;
 class AlarmStore {
     private static var _alarmCache = null;
     private static var _stateCache = null;
+    private static var _snoozeCache = null;
     private static var _migrated as Boolean = false;
     private static var _pendingId as Number = -1;
     private static var _pendingKey as Number = 0;
@@ -13,6 +14,7 @@ class AlarmStore {
     static function invalidate() as Void {
         _alarmCache = null;
         _stateCache = null;
+        _snoozeCache = null;
         _migrated = false;
         _pendingId = -1;
     }
@@ -274,24 +276,78 @@ class AlarmStore {
         if (aid == null || start == null || age < 0 || age > FIRE_GRACE_MINS*60
             || findById(aid)[1] == null) { setRinging(null); }
     }
-    static function snoozeUntil() as Number? { return Application.Storage.getValue(KEY_SNOOZE_UNTIL); }
-    static function snoozedAlarmId() as Number? { return Application.Storage.getValue(KEY_SNOOZE_ID); }
+    // Each alarm owns its snooze. A backup ringing or snoozing must not replace
+    // another alarm's deadline. Import the old single slot once on upgrade.
+    private static function getSnoozes() as Dictionary {
+        if (_snoozeCache == null) {
+            var saved = Application.Storage.getValue(KEY_SNOOZES);
+            if (saved instanceof Dictionary) { _snoozeCache = saved; }
+            else {
+                var pending = {};
+                var aid = Application.Storage.getValue(KEY_SNOOZE_ID);
+                var until = Application.Storage.getValue(KEY_SNOOZE_UNTIL);
+                if (aid instanceof Number && until instanceof Number) {
+                    pending.put(aid.toString(),until);
+                }
+                saveSnoozes(pending);
+            }
+        }
+        return _snoozeCache as Dictionary;
+    }
+    private static function saveSnoozes(pending as Dictionary) as Void {
+        Application.Storage.setValue(KEY_SNOOZES,pending);
+        _snoozeCache = pending;
+    }
+    static function hasSnooze(aid as Number) as Boolean {
+        return getSnoozes().get(aid.toString()) instanceof Number;
+    }
+    static function snoozeUntil() as Number? {
+        var aid = validSnoozeId();
+        return aid == null ? null : getSnoozes().get(aid.toString()) as Number;
+    }
     static function clearSnooze() as Void {
-        Application.Storage.setValue(KEY_SNOOZE_UNTIL,null);
-        Application.Storage.setValue(KEY_SNOOZE_ID,null);
+        saveSnoozes({});
+    }
+    static function clearSnoozeFor(aid as Number) as Void {
+        var pending = getSnoozes();
+        if (!pending.hasKey(aid.toString())) { return; }
+        pending.remove(aid.toString());
+        saveSnoozes(pending);
     }
     static function scheduleSnooze(aid as Number, at as Number) as Void {
-        Application.Storage.setValue(KEY_SNOOZE_ID,aid);
-        Application.Storage.setValue(KEY_SNOOZE_UNTIL,at);
+        if (findById(aid)[1] == null) { return; }
+        var pending = getSnoozes();
+        pending.put(aid.toString(),at);
+        saveSnoozes(pending);
     }
     static function validSnoozeId() as Number? {
-        var aid = snoozedAlarmId();
-        if (snoozeUntil() == null || aid == null) { return null; }
-        if (findById(aid)[1] == null) { clearSnooze(); return null; }
-        return aid;
+        var pending = getSnoozes();
+        var keys = pending.keys();
+        var bestId = null;
+        var bestAt = 0;
+        var changed = false;
+        for (var i=0;i<keys.size();i++) {
+            var key = keys[i];
+            var aid = (key instanceof String) ? key.toNumber() : null;
+            var until = pending.get(keys[i]);
+            if (aid == null || !(until instanceof Number) || findById(aid)[1] == null) {
+                pending.remove(keys[i]); changed = true;
+                continue;
+            }
+            if (bestId == null || until < bestAt || (until == bestAt && aid < bestId)) {
+                bestId = aid; bestAt = until;
+            }
+        }
+        if (changed) { saveSnoozes(pending); }
+        return bestId;
+    }
+    static function dismissRinging() as Void {
+        var aid = ringingId();
+        if (aid != null) { clearSnoozeFor(aid); }
+        setRinging(null);
     }
     static function clearStateFor(aid as Number) as Void {
-        if (snoozedAlarmId() == aid) { clearSnooze(); }
+        clearSnoozeFor(aid);
         if (ringingId() == aid) { setRinging(null); }
     }
     static function clearSessionState() as Void {
@@ -302,11 +358,12 @@ class AlarmStore {
     static function startActiveSession() as Void {
         ensureState();
         clearStaleRing();
-        if (validSnoozeId() != null) {
+        while (validSnoozeId() != null) {
+            var sid = validSnoozeId();
             var until = snoozeUntil();
             if (until != null && AlarmClock.now().value()-until > FIRE_GRACE_MINS*60) {
-                clearSnooze();
-            }
+                clearSnoozeFor(sid as Number);
+            } else { break; }
         }
         rearmEarlyDismissed(AlarmClock.now().value());
         AlarmEngine.resetClock();
@@ -319,11 +376,10 @@ class AlarmStore {
         var day = AlarmClock.day(now);
         var wall = AlarmClock.wall(now);
         var rid = ringingId();
-        var sid = validSnoozeId();
         for (var i=0;i<list.size();i++) {
             var a = list[i] as Dictionary;
             var aid = id(a);
-            if (!isOn(a) || days(a) == 0 || aid == rid || aid == sid) { continue; }
+            if (!isOn(a) || days(a) == 0 || aid == rid || hasSnooze(aid)) { continue; }
             // Tomorrow's occurrence may have rung before midnight.
             for (var off=0;off<=1;off++) {
                 if ((days(a) & AlarmClock.dayBit(day+off)) == 0) { continue; }

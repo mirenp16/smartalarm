@@ -195,8 +195,7 @@ class RingingView extends WatchUi.View {
     }
 
     function finishAwake() as Void {
-        AlarmStore.setRinging(null);
-        AlarmStore.clearSnooze();          // "I'm Awake" cancels any pending snooze
+        AlarmStore.dismissRinging(); // Other alarms' pending snoozes survive.
 
         // Keep nearby backups and overdue alarms inside their grace period
         // active. Tomorrow's repeat should not keep the app open all day.

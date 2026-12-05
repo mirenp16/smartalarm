@@ -66,8 +66,12 @@ showing the ringing screen prevents ordinary duplicate rings after a restart.
 The store retains eight completed occurrences per alarm.
 
 Repeating alarms remain enabled for future scheduled days; Once alarms switch
-off when they ring. Snooze is a separate elapsed-time deadline. Reopening Active
-Alarm Mode before a dismissed repeat's target explicitly rearms that occurrence
+off when they ring. Each alarm has a separate elapsed-time snooze deadline.
+Pending snoozes persist in an ID-to-deadline map and are served earliest first;
+equal deadlines use alarm ID order. The previous single snooze slot is imported
+once when upgrading. Serving, dismissing, deleting, or rescheduling an alarm
+clears only that alarm's snooze; confirmed session exit clears them all.
+Reopening Active Alarm Mode before a dismissed repeat's target explicitly rearms that occurrence
 for the set time, bypassing early-wake scoring. Reopening at or after the target
 leaves it completed. Recent ringing and pending snoozes resume first.
 
@@ -118,14 +122,16 @@ sensor inputs. Test helpers are excluded from release builds.
 Coverage includes wake-window boundaries, awake and walking input, stale or
 missing readings, warm-up, peak expiry, deadlines, rearming, snooze and ringing
 recovery, midnight windows, offset changes, repeat masks, editing, deletion,
-passcodes, picker bounds, and the 20-alarm capacity. Setup tests also cover both
+passcodes, picker bounds, and the 20-alarm capacity. Snooze tests cover concurrent
+deadlines, dismissal/deletion isolation, upgrade migration, reentry expiry, and
+a full queue of 20 alarms. Setup tests also cover both
 default choices, scrolling before leaving the first setup page, saving only on
 DONE, backing out of All Set and changing the answer, saved-code continuation,
 cancellation, alarm-session recovery, read-only Help, changing the default after setup without changing saved alarms,
 measured font widths/heights, and reaching every Help page's end.
 
-A passing validation on SDK **9.2.0** runs **47 tests in each of three runs
-(141 test executions)**, with both builds completing without warnings.
+A passing validation on SDK **9.2.0** runs **53 tests in each of three runs
+(159 test executions)**, with both builds completing without warnings.
 `verification.json` records hashes of the tested source, resources, build
 settings, and runner, so rerun the suite after changing any of them.
 Documentation is not part of the hashed inputs.

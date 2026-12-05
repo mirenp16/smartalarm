@@ -228,4 +228,5 @@ const KEY_RING_ID      = "ringId";      // id of the alarm currently ringing, or
 const KEY_RING_START   = "ringStart";   // moment (epoch secs) ringing began
 const KEY_SNOOZE_UNTIL = "snoozeUntil"; // epoch secs to re-fire a snoozed alarm
 const KEY_SNOOZE_ID    = "snoozeAlarmId"; // which alarm id is snoozed
+const KEY_SNOOZES      = "pendingSnoozes"; // id string -> elapsed-time deadline
 const KEY_PASSCODE     = "passcode";    // global 4-digit code (plain text)

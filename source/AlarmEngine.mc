@@ -46,8 +46,8 @@ class AlarmEngine {
         if (sid != null) {
             var until = AlarmStore.snoozeUntil();
             if (until != null && nowSecs >= until) {
-                // The snooze has been served - drop the whole thing, id included.
-                AlarmStore.clearSnooze();
+                // Serve only this alarm; other pending snoozes remain eligible.
+                AlarmStore.clearSnoozeFor(sid as Number);
                 return AlarmStore.prepareRing(sid as Number, 0, true);
             }
         }
