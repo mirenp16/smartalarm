@@ -74,3 +74,42 @@ function messagesFitMeasuredRowsAndLongNoticesReachTheirEnd(logger as Test.Logge
     }
     return true;
 }
+
+(:test)
+function ringingRowsFitAndShowCompleteDismissalHints(logger as Test.Logger) as Boolean {
+    resetFixture();
+    AlarmClock.setTestTime(utc(2026,12,6,23,59),0);
+    var a=AlarmStore.newAlarm();
+    a.put("label","Medication");
+    AlarmStore.addAlarm(a);
+    AlarmStore.beginRing(AlarmStore.id(a));
+    var bitmap=guideTestBitmap();
+    var dc=bitmap.getDc();
+    var view=new RingingView();
+    view.onLayout(dc);
+    for (var state=0;state<3;state++) {
+        if (state == 1) { view.revealControls(); }
+        if (state == 2) { view.armAwake(); }
+        view.onUpdate(dc);
+        var rows=view.layoutInfo(dc);
+        Test.assert(state == 0 ? rows.size() == 3 : rows.size() > 3);
+        var bottom=0;
+        var hint="";
+        for (var i=0;i<rows.size();i++) {
+            var row=rows[i] as Array;
+            var font=row[1] as Graphics.FontType;
+            Test.assert(row[2] >= bottom);
+            bottom=row[2]+dc.getFontHeight(font);
+            Test.assert(bottom <= 360*86/100);
+            Test.assert(dc.getTextWidthInPixels(row[0],font) <= 360*78/100);
+            if (i >= 3) {
+                Test.assert(dc.getTextWidthInPixels(row[0],font) <= 360*62/100);
+                hint+=(i == 3 ? "" : " ")+row[0];
+            }
+        }
+        if (state == 1) { Test.assert(hint.equals("Press BACK and then UP: I'm Awake!")); }
+        if (state == 2) { Test.assert(hint.equals("Press UP: I'm Awake!")); }
+    }
+    resetFixture();
+    return true;
+}

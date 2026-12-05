@@ -146,7 +146,7 @@ From the repository root, run:
 python3 scripts/test.py 3
 ```
 
-This builds release and test executables and runs **55 native Monkey C tests**
+This builds release and test executables and runs **56 native Monkey C tests**
 three times in the Garmin simulator. The runner uses `CIQ_SDK` if set; otherwise
 it reads Garmin's macOS SDK configuration. Generated logs, binaries, and
 `verification.json` go in `bin/validation/`. Its generated signing key is for

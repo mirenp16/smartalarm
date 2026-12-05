@@ -27,7 +27,6 @@ class RingingView extends WatchUi.View {
     private var _w as Number = 360;
     private var _h as Number = 360;
     private var _cx as Number = 180;
-    private var _cy as Number = 180;
 
     function initialize() {
         View.initialize();
@@ -40,7 +39,7 @@ class RingingView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _w = dc.getWidth();  _h = dc.getHeight();
-        _cx = _w / 2;        _cy = _h / 2;
+        _cx = _w / 2;
     }
 
     function onShow() as Void {
@@ -85,43 +84,60 @@ class RingingView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        var vc = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
-        var label = (_alarm != null) ? AlarmStore.label(_alarm) : "Alarm";
-        var now = Gregorian.info(AlarmClock.now(), Time.FORMAT_SHORT);
-        var atMax = snoozeExhausted();
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy - 52, Graphics.FONT_MEDIUM, label, vc);
-        dc.drawText(_cx, _cy - 14, Graphics.FONT_LARGE, Fmt.time12(now.hour, now.min), vc);
-
-        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        var left = maxSn() - snoozeCount();
-        var info;
-        if (maxSn() == 0) {
-            info = "Snooze disabled";        // user chose 0 max snoozes
-        } else if (atMax) {
-            info = "No snoozes left";
-        } else {
-            info = left.format("%d") + (left == 1 ? " snooze left" : " snoozes left");
+        var rows = textRows(dc);
+        for (var i = 0; i < rows.size(); i++) {
+            var row = rows[i] as Array;
+            dc.setColor(row[3], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(_cx, row[2], row[1], row[0], Graphics.TEXT_JUSTIFY_CENTER);
         }
-        dc.drawText(_cx, _cy + 22, Graphics.FONT_XTINY, info, vc);
 
         // Controls stay hidden until a button is pressed, so the alarm just rings.
         if (controlsVisible()) {
-            var msg = _awakeArmed ? "Press UP: I'm Awake!" : "Press BACK and then UP: I'm Awake!";
-            var lines = ChoiceView.wrap(dc, msg, Graphics.FONT_XTINY, _w * 62 / 100);
-            var ly = _h * 74 / 100;
-            dc.setColor(_awakeArmed ? UI_GREEN : 0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-            for (var i = 0; i < lines.size() && i < 2; i++) {
-                dc.drawText(_cx, ly + i * 18, Graphics.FONT_XTINY, lines[i], vc);
-            }
-
-            if (!atMax) { Ui.at(dc, _w, _h, UI_DEG_START, UI_RED, "Snooze"); }
+            if (!snoozeExhausted()) { Ui.at(dc, _w, _h, UI_DEG_START, UI_RED, "Snooze"); }
             Ui.at(dc, _w, _h, UI_DEG_BACK, UI_GREEN, "BACK");
             Ui.at(dc, _w, _h, UI_DEG_UP, UI_GREEN, "UP");
         }
     }
+
+    // Lay out every row using the device's measured font height. Native LARGE
+    // is 58px on the 265S; fixed 36-38px gaps overlapped the label and status.
+    // The dismissal hint likewise needs full rows, without a two-line cutoff.
+    private function textRows(dc as Graphics.Dc) as Array {
+        var label = (_alarm != null) ? AlarmStore.label(_alarm) : "Alarm";
+        var now = Gregorian.info(AlarmClock.now(), Time.FORMAT_SHORT);
+        var labelFont = Ui.headingFont(30);
+        var rows = [];
+        var y = _h * 20 / 100;
+        rows.add([label,labelFont,y,Graphics.COLOR_WHITE]);
+        y += dc.getFontHeight(labelFont)+8;
+        rows.add([Fmt.time12(now.hour,now.min),Graphics.FONT_LARGE,y,Graphics.COLOR_WHITE]);
+        y += dc.getFontHeight(Graphics.FONT_LARGE)+8;
+        var left = maxSn() - snoozeCount();
+        var info;
+        if (maxSn() == 0) {
+            info = "Snooze disabled";        // user chose 0 max snoozes
+        } else if (snoozeExhausted()) {
+            info = "No snoozes left";
+        } else {
+            info = left.format("%d") + (left == 1 ? " snooze left" : " snoozes left");
+        }
+        rows.add([info,Graphics.FONT_XTINY,y,0xAAAAAA]);
+        y += dc.getFontHeight(Graphics.FONT_XTINY)+14;
+        if (controlsVisible()) {
+            var font = Ui.bodyFont(22);
+            var msg = _awakeArmed ? "Press UP: I'm Awake!" : "Press BACK and then UP: I'm Awake!";
+            var lines = ChoiceView.wrap(dc,msg,font,_w*62/100);
+            for (var i = 0; i < lines.size(); i++) {
+                rows.add([lines[i],font,y,_awakeArmed ? UI_GREEN : 0xCCCCCC]);
+                y += dc.getFontHeight(font)+2;
+            }
+        }
+        return rows;
+    }
+
+    (:testSupport)
+    function layoutInfo(dc as Graphics.Dc) as Array { return textRows(dc); }
 
     // ── State ────────────────────────────────────────────────────────────────
 

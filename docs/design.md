@@ -128,15 +128,16 @@ missing readings, warm-up, peak expiry, deadlines, rearming, snooze and ringing
 recovery, midnight windows, offset changes, repeat masks, editing, deletion,
 passcodes, picker bounds, and the 20-alarm capacity. Snooze tests cover concurrent
 deadlines, dismissal/deletion isolation, upgrade migration, reentry expiry, and
-a full queue of 20 alarms. UI tests measure each wake-window description and
-message row, and check that long notices can reach their final line. Setup tests also cover both
+a full queue of 20 alarms. UI tests measure wake-window descriptions, message
+rows, and ringing-screen spacing and dismissal hints. They also check that long
+notices can reach their final line. Setup tests cover both
 default choices, scrolling before leaving the first setup page, saving only on
 DONE, backing out of All Set and changing the answer, saved-code continuation,
 cancellation, alarm-session recovery, read-only Help, changing the default after setup without changing saved alarms,
 measured font widths/heights, and reaching every Help page's end.
 
-A passing validation on SDK **9.2.0** runs **55 tests in each of three runs
-(165 test executions)**, with both builds completing without warnings.
+A passing validation on SDK **9.2.0** runs **56 tests in each of three runs
+(168 test executions)**, with both builds completing without warnings.
 `verification.json` records hashes of the tested source, resources, build
 settings, and runner, so rerun the suite after changing any of them.
 Documentation is not part of the hashed inputs.
