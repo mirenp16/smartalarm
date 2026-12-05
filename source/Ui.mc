@@ -25,6 +25,26 @@ const UI_BLUE  = 0x33AAFF;
 
 class Ui {
 
+    private static var _bodyFonts = {};
+    static function bodyFont(size as Number) as Graphics.FontType {
+        if (_bodyFonts.hasKey(size)) { return _bodyFonts.get(size) as Graphics.FontType; }
+        var font = Graphics.FONT_XTINY;
+        try {
+            if (Graphics has :getVectorFont) {
+                var vector = Graphics.getVectorFont({
+                    :face=>["RobotoCondensedRegular","RobotoRegular"], :size=>size});
+                if (vector != null) { font = vector; }
+            }
+        } catch (e) { }
+        _bodyFonts.put(size,font);
+        return font;
+    }
+
+    static function headingFont(size as Number) as Graphics.FontType {
+        var font = _vectorFont(size);
+        return font != null ? font : Graphics.FONT_XTINY;
+    }
+
     // Arc + curved label at a button position.
     static function at(dc as Graphics.Dc, w as Number, h as Number,
                        deg as Number, color as Number, lbl as String?) as Void {

@@ -57,6 +57,7 @@ class ChoiceView extends WatchUi.View {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        _w = dc.getWidth(); _h = dc.getHeight(); _cx = _w/2; _cy = _h/2;
         // move() already refuses to divide by an empty list; drawing has to
         // refuse to INDEX one for the same reason. Every caller builds its
         // options from a non-empty constant today, so this is a guard against a
@@ -78,7 +79,7 @@ class ChoiceView extends WatchUi.View {
         // Title
         var vc = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _h * 12 / 100, Graphics.FONT_XTINY, _title, vc);
+        dc.drawText(_cx, _h * 12 / 100, Ui.headingFont(24), _title, vc);
 
         var hasDesc = (desc.length() > 0);
         var isAlert = _key.equals("mode");
@@ -90,33 +91,24 @@ class ChoiceView extends WatchUi.View {
                         && (optVal == MODE_SOUND || optVal == MODE_BOTH);
         if (warnTones) {
             dc.setColor(UI_RED, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(_cx, _cy - 52, Graphics.FONT_XTINY, "Alert Tones: OFF", vc);
+            dc.drawText(_cx, _cy - 66, Graphics.FONT_XTINY, "Alert Tones: OFF", vc);
         }
 
-        // Wrap the description first, so the layout can adapt to its height.
-        // A fixed 4-line cap silently swallowed the last words if the font
-        // measured even slightly wider than expected; the block now tightens and
-        // shifts up instead of truncating.
-        var lines = null;
-        var lineH = 22;
-        var descTop = _cy - 8;
-        if (hasDesc) {
-            lines = ChoiceView.wrap(dc, desc, Graphics.FONT_XTINY, _w * 76 / 100);
-            if (lines.size() > 4) {
-                lineH = 18;
-                descTop = _cy - 30;
-            }
-        }
+        var layout = descriptionLayout(dc,desc);
+        var lines = layout[0] as Array;
+        var bodyFont = layout[1] as Graphics.FontType;
+        var lineH = layout[2] as Number;
+        var descTop = layout[3] as Number;
 
         // Option name (big). Sits higher when the description needs the room.
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var nameY = _cy;
         if (hasDesc) {
-            nameY = (lines.size() > 4) ? (_cy - 58) : (_cy - 44);
+            nameY = _h*25/100;
         } else if (isAlert) {
             nameY = _cy - 18;
         }
-        dc.drawText(_cx, nameY, Graphics.FONT_MEDIUM, name, vc);
+        dc.drawText(_cx, nameY, hasDesc ? Graphics.FONT_SMALL : Graphics.FONT_MEDIUM, name, vc);
 
         // Alert options also show the speaker / vibration glyphs.
         if (isAlert) {
@@ -127,20 +119,35 @@ class ChoiceView extends WatchUi.View {
         if (hasDesc) {
             dc.setColor(0xBBBBBB, Graphics.COLOR_TRANSPARENT);
             var y = descTop;
-            for (var i = 0; i < lines.size() && i < 6; i++) {
-                dc.drawText(_cx, y, Graphics.FONT_XTINY, lines[i], vc);
+            for (var i = 0; i < lines.size(); i++) {
+                dc.drawText(_cx, y, bodyFont, lines[i], Graphics.TEXT_JUSTIFY_CENTER);
                 y += lineH;
             }
         }
 
         // Position (e.g. 1 / 4)
         dc.setColor(0x777777, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _h * 72 / 100, Graphics.FONT_XTINY,
+        dc.drawText(_cx, _h * 82 / 100, Graphics.FONT_XTINY,
                     (_idx + 1).format("%d") + " / " + _options.size().format("%d"),
                     Graphics.TEXT_JUSTIFY_CENTER);
 
         Ui.start(dc, _w, _h, "Select");
         Ui.back(dc, _w, _h, "Cancel");
+    }
+
+    // Descriptions use measured font height rather than compressing native
+    // fonts into fixed 18px rows. Keep the option name and footer clear.
+    private function descriptionLayout(dc as Graphics.Dc, desc as String) as Array {
+        var font = Ui.bodyFont(22);
+        var lines = ChoiceView.wrap(dc,desc,font,dc.getWidth()*64/100);
+        var top = dc.getHeight()*25/100 + dc.getFontHeight(Graphics.FONT_SMALL)/2 + 8;
+        return [lines,font,dc.getFontHeight(font)+2,top,dc.getHeight()*82/100-6];
+    }
+
+    (:testSupport)
+    function layoutInfo(dc as Graphics.Dc) as Array {
+        var opt = _options[_idx] as Array;
+        return descriptionLayout(dc,opt[2] as String);
     }
 
     // Simple greedy word-wrap using pixel measurement.
