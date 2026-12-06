@@ -1,7 +1,14 @@
 # Design and testing
 
-Smart Alarm combines a fixed alarm deadline with an optional early-wake window.
-The watch app owns scheduling, sensor sampling, alerting, and saved settings.
+Smart Alarm is designed for waking from sleep, combining a fixed alarm deadline
+with an optional early-wake window. It is not intended for general reminders or
+other daytime alarms. The watch app owns scheduling, sensor sampling, alerting,
+and saved settings.
+
+At bedtime, the user enables Garmin Sleep Mode with Touch OFF before opening
+Active Alarm Mode and leaving it running overnight. These watch settings help
+prevent accidental palm gestures from closing the app; the app does not change
+them automatically.
 
 ## Architecture
 

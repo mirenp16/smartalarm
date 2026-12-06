@@ -1,17 +1,19 @@
 # Smart Alarm for Garmin Forerunner 265S
 
-A Connect IQ alarm app with a configurable wake window, repeating schedules,
-snooze, and passcode dismissal. It uses heart-rate trends and recent steps to
-look for a wake opportunity while keeping your selected time as the deadline.
+A Connect IQ app designed specifically to wake you from sleep, with a
+configurable wake window, repeating schedules, snooze, and passcode dismissal.
+It uses heart-rate trends and recent steps to look for a wake opportunity while
+keeping your selected time as the deadline. It is not intended for general
+reminders or other daytime alarms.
 
 ## Set an alarm
 
 First launch shows three setup screens: Active Alarm Mode, your passcode
 choice, and All Set. Scroll to the bottom of the first screen to unlock NEXT
 and LATER. UP chooses YES and DOWN chooses NO beside the highlighted
-button cues. YES opens code entry; saving the code enables passcodes by default
-for new alarms. NO disables that default. Existing alarms keep their settings.
-All Set shows your answer, and it is saved when you press **DONE**. Choosing
+button cues. YES opens code entry and selects passcodes ON by default for new
+alarms; NO selects OFF. All Set shows your answer, and the default is saved
+only when you press **DONE**. Existing alarms keep their settings. Choosing
 **LATER** on the first screen, or going back and leaving before DONE, saves
 nothing, so setup appears again on the next launch. A code you enter after YES
 is saved straight away.
@@ -21,7 +23,11 @@ The main menu's **Help** entry contains three detailed, scrollable pages.
 1. Choose **Add Alarm**, set the time and options, then **Save**.
 2. For an existing alarm, change its settings and choose **Done** or press BACK
    to save.
-3. At bedtime, open **Active Alarm Mode** and leave the app running.
+3. Before bed, make sure your alarm is **ON**. Enable Garmin **Sleep Mode**
+   with **Touch OFF** to help prevent accidental palm gestures from closing the app.
+4. Then open **Active Alarm Mode** and leave it running overnight.
+
+Set Sleep Mode and Touch on the watch; the app does not change these settings.
 
 **The app has no background alarm service.** Closing it or shutting down the
 watch stops alarm checks. Use a native Garmin backup alarm while validating it.
