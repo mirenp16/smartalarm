@@ -9,7 +9,6 @@
 //
 // When snoozes run out, only BACK-then-UP ("I'm Awake!") stops it.
 
-import Toybox.Application;
 import Toybox.Attention;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -28,7 +27,6 @@ class RingingView extends WatchUi.View {
     private var _w as Number = 360;
     private var _h as Number = 360;
     private var _cx as Number = 180;
-    private var _cy as Number = 180;
 
     function initialize() {
         View.initialize();
@@ -41,7 +39,7 @@ class RingingView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _w = dc.getWidth();  _h = dc.getHeight();
-        _cx = _w / 2;        _cy = _h / 2;
+        _cx = _w / 2;
     }
 
     function onShow() as Void {
@@ -59,7 +57,7 @@ class RingingView extends WatchUi.View {
     function onHide() as Void { }
 
     function onTick() as Void {
-        var armAge = Time.now().value() - _armSecs;
+        var armAge = AlarmClock.now().value() - _armSecs;
         if (_awakeArmed && (armAge < 0 || armAge > EXIT_ARM_SECS)) {
             _awakeArmed = false;
         }
@@ -86,59 +84,66 @@ class RingingView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        var vc = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
-        var label = (_alarm != null) ? AlarmStore.label(_alarm) : "Alarm";
-        var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var atMax = snoozeExhausted();
-
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy - 52, Graphics.FONT_MEDIUM, label, vc);
-        dc.drawText(_cx, _cy - 14, Graphics.FONT_LARGE, Fmt.time12(now.hour, now.min), vc);
-
-        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
-        var left = maxSn() - snoozeCount();
-        var info;
-        if (maxSn() == 0) {
-            info = "Snooze disabled";        // user chose 0 max snoozes
-        } else if (atMax) {
-            info = "No snoozes left";
-        } else {
-            info = left.format("%d") + (left == 1 ? " snooze left" : " snoozes left");
+        var rows = textRows(dc);
+        for (var i = 0; i < rows.size(); i++) {
+            var row = rows[i] as Array;
+            dc.setColor(row[3], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(_cx, row[2], row[1], row[0], Graphics.TEXT_JUSTIFY_CENTER);
         }
-        dc.drawText(_cx, _cy + 22, Graphics.FONT_XTINY, info, vc);
 
         // Controls stay hidden until a button is pressed, so the alarm just rings.
         if (controlsVisible()) {
-            var msg = _awakeArmed ? "Press UP: I'm Awake!" : "Press BACK and then UP: I'm Awake!";
-            var lines = ChoiceView.wrap(dc, msg, Graphics.FONT_XTINY, _w * 62 / 100);
-            var ly = _h * 74 / 100;
-            dc.setColor(_awakeArmed ? UI_GREEN : 0xCCCCCC, Graphics.COLOR_TRANSPARENT);
-            for (var i = 0; i < lines.size() && i < 2; i++) {
-                dc.drawText(_cx, ly + i * 18, Graphics.FONT_XTINY, lines[i], vc);
-            }
-
-            if (!atMax) { Ui.at(dc, _w, _h, UI_DEG_START, UI_RED, "Snooze"); }
+            if (!snoozeExhausted()) { Ui.at(dc, _w, _h, UI_DEG_START, UI_RED, "Snooze"); }
             Ui.at(dc, _w, _h, UI_DEG_BACK, UI_GREEN, "BACK");
             Ui.at(dc, _w, _h, UI_DEG_UP, UI_GREEN, "UP");
         }
     }
+
+    // Lay out every row using the device's measured font height. Native LARGE
+    // is 58px on the 265S; fixed 36-38px gaps overlapped the label and status.
+    // The dismissal hint likewise needs full rows, without a two-line cutoff.
+    private function textRows(dc as Graphics.Dc) as Array {
+        var label = (_alarm != null) ? AlarmStore.label(_alarm) : "Alarm";
+        var now = Gregorian.info(AlarmClock.now(), Time.FORMAT_SHORT);
+        var labelFont = Ui.headingFont(30);
+        var rows = [];
+        var y = _h * 20 / 100;
+        rows.add([label,labelFont,y,Graphics.COLOR_WHITE]);
+        y += dc.getFontHeight(labelFont)+8;
+        rows.add([Fmt.time12(now.hour,now.min),Graphics.FONT_LARGE,y,Graphics.COLOR_WHITE]);
+        y += dc.getFontHeight(Graphics.FONT_LARGE)+8;
+        var left = maxSn() - snoozeCount();
+        var info;
+        if (maxSn() == 0) {
+            info = "Snooze disabled";        // user chose 0 max snoozes
+        } else if (snoozeExhausted()) {
+            info = "No snoozes left";
+        } else {
+            info = left.format("%d") + (left == 1 ? " snooze left" : " snoozes left");
+        }
+        rows.add([info,Graphics.FONT_XTINY,y,0xAAAAAA]);
+        y += dc.getFontHeight(Graphics.FONT_XTINY)+14;
+        if (controlsVisible()) {
+            var font = Ui.bodyFont(22);
+            var msg = _awakeArmed ? "Press UP: I'm Awake!" : "Press BACK and then UP: I'm Awake!";
+            var lines = ChoiceView.wrap(dc,msg,font,_w*62/100);
+            for (var i = 0; i < lines.size(); i++) {
+                rows.add([lines[i],font,y,_awakeArmed ? UI_GREEN : 0xCCCCCC]);
+                y += dc.getFontHeight(font)+2;
+            }
+        }
+        return rows;
+    }
+
+    (:testSupport)
+    function layoutInfo(dc as Graphics.Dc) as Array { return textRows(dc); }
 
     // ── State ────────────────────────────────────────────────────────────────
 
     function snoozeCount() as Number {
         var id = AlarmStore.ringingId();
         return (id != null) ? AlarmStore.snoozeCount(id) : 0;
-    }
-    // Same question, asked about a KNOWN alarm rather than whichever one happens
-    // to be ringing at this instant. doSnooze() needs this: the rollover it runs
-    // can legitimately clear the ringing flag, after which the id-free version
-    // above reports zero snoozes for want of an alarm to ask about. It currently
-    // gives the right answer anyway - a rollover also resets the day's snooze
-    // count to zero - but only by coincidence, and this app has been bitten
-    // enough times by code that is accidentally correct.
-    function snoozeExhaustedFor(id as Number) as Boolean {
-        return AlarmStore.snoozeCount(id) >= maxSn();
     }
     function maxSn() as Number {
         return (_alarm != null) ? AlarmStore.maxSnoozeOf(_alarm) : DEFAULT_MAX_SNOOZE;
@@ -150,11 +155,11 @@ class RingingView extends WatchUi.View {
 
     // Controls appear for a few seconds after any button press.
     function revealControls() as Void {
-        _controlsSecs = Time.now().value();
+        _controlsSecs = AlarmClock.now().value();
         WatchUi.requestUpdate();
     }
     function controlsVisible() as Boolean {
-        var age = Time.now().value() - _controlsSecs;
+        var age = AlarmClock.now().value() - _controlsSecs;
         return age >= 0 && age <= 8;
     }
 
@@ -162,7 +167,7 @@ class RingingView extends WatchUi.View {
     // anything else disarms it, so you can't dismiss the alarm by accident.
     function armAwake() as Void {
         _awakeArmed = true;
-        _armSecs = Time.now().value();
+        _armSecs = AlarmClock.now().value();
         revealControls();
     }
     function disarmAwake() as Void {
@@ -171,7 +176,7 @@ class RingingView extends WatchUi.View {
     }
     function awakeReady() as Boolean {
         if (!_awakeArmed) { return false; }
-        var age = Time.now().value() - _armSecs;
+        var age = AlarmClock.now().value() - _armSecs;
         return age >= 0 && age <= EXIT_ARM_SECS;
     }
 
@@ -185,31 +190,11 @@ class RingingView extends WatchUi.View {
         var id = AlarmStore.ringingId();
         if (id == null) { close(); return; }
 
-        // Same day question as finishAwake, and answered the same way so the two
-        // paths cannot drift apart. Snoozing a 23:55 alarm at 00:02 must not
-        // stamp it spent for the new day, or tonight's 23:55 never rings.
-        //
-        // Settled BEFORE the snooze-limit check, not after, so that every read
-        // in this function sees one consistent day. Split across the rollover,
-        // the limit would be tested against yesterday's count and then written
-        // into today's - two days' worth of bookkeeping in one decision.
-        var servesToday = (_alarm != null)
-            ? AlarmStore.ringServesTodaysOccurrence(_alarm as Dictionary) : true;
-        AlarmStore.resetIfNewDay();
-
-        if (snoozeExhaustedFor(id)) { return; }   // must use I'm Awake instead
+        // The base occurrence was consumed by beginRing. Only the snooze
+        // deadline and count change here, including across midnight.
+        if (snoozeExhausted()) { return; }
         AlarmStore.incSnooze(id);
-        // Mark today's slot as done. Without this a REPEATING alarm is still
-        // "due" (we're inside its 15-minute grace window), so the base schedule
-        // re-fires it a second later and the snooze is ignored entirely.
-        // The snooze entry below is what brings it back.
-        //
-        // Across a day boundary the mark is unnecessary as well as wrong: the
-        // target is recomputed from today's midnight, so the grace window it
-        // guards against belongs to a day that has ended. The snooze itself is
-        // absolute in time and is unaffected either way.
-        if (servesToday) { AlarmStore.markFired(id); }
-        var until = Time.now().value() + snLen() * 60;
+        var until = AlarmClock.now().value() + snLen() * 60;
         AlarmStore.scheduleSnooze(id, until);
         AlarmStore.setRinging(null);
         close();
@@ -226,55 +211,11 @@ class RingingView extends WatchUi.View {
     }
 
     function finishAwake() as Void {
-        var id = AlarmStore.ringingId();
+        AlarmStore.dismissRinging(); // Other alarms' pending snoozes survive.
 
-        // Settle which DAY it is before deciding anything, and capture whether
-        // this ring started on the previous one before the rollover erases the
-        // evidence.
-        //
-        // Both matter, and they pull in opposite directions. Dismissing a 23:55
-        // alarm at 00:02 used to reason entirely in yesterday's terms: a 00:30
-        // alarm due 28 minutes later still carried yesterday's "fired" flag, so
-        // it resolved to TOMORROW's 00:30, the exit test saw nothing due for a
-        // day and a half, and Active Alarm Mode closed. Alarms only ring while
-        // that screen is open, so the 00:30 alarm was silently disarmed - a
-        // missed alarm, which is the worst thing this app can do.
-        //
-        // Rolling over first fixes that, but on its own it introduces the
-        // opposite fault: markFired() would then stamp the alarm as spent for
-        // TODAY, suppressing tonight's genuine 23:55. The occurrence that just
-        // rang was yesterday's, so on that path it is not marked at all - and it
-        // cannot re-fire either way, because the target is recomputed against
-        // today's midnight and is fifteen hours away.
-        var servesToday = (_alarm != null)
-            ? AlarmStore.ringServesTodaysOccurrence(_alarm as Dictionary) : true;
-        AlarmStore.resetIfNewDay();
-
-        if (id != null) {
-            if (servesToday) { AlarmStore.markFired(id); }
-            // A one-time ("Once") alarm has done its job - switch it off so the
-            // list shows OFF afterwards.
-            var found = AlarmStore.findById(id);
-            if (found[1] != null && AlarmStore.days(found[1] as Dictionary) == 0) {
-                AlarmStore.disableById(id);
-            }
-        }
-        AlarmStore.setRinging(null);
-        AlarmStore.clearSnooze();          // "I'm Awake" cancels any pending snooze
-
-        // Leave Active Alarm Mode only when nothing else is waiting to ring.
-        //
-        // This used to test validSnoozeId(), which is ALWAYS null by this point
-        // because the line above just cleared the snooze - so the guard was dead
-        // and the app exited unconditionally. That silently disarmed backup
-        // alarms: with a 06:00 and a 06:30 set, dismissing the 06:00 closed
-        // Active Alarm Mode and the 06:30 never rang, which is precisely the
-        // situation a backup alarm exists to protect against.
-        //
-        // Alarms further off than KEEP_ACTIVE_WITHIN_SECS (tomorrow's repeat, for
-        // instance) should not pin you in Active Alarm Mode all day, so only a
-        // genuinely imminent one keeps it open.
-        var nextSecs = AlarmEngine.secsUntilNextTarget(Time.now().value());
+        // Keep nearby backups and overdue alarms inside their grace period
+        // active. Tomorrow's repeat should not keep the app open all day.
+        var nextSecs = AlarmEngine.secsUntilNextTarget(AlarmClock.now().value());
         if (nextSecs < 0 || nextSecs > KEEP_ACTIVE_WITHIN_SECS) {
             BedsideView.exitRequested = true;
         }

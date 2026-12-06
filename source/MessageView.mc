@@ -1,6 +1,6 @@
 // MessageView.mc
 // A simple full-screen message popup (e.g. the "max alarms reached" notice).
-// Text is word-wrapped to fit the round screen; BACK closes it.
+// Text uses measured line spacing. UP/DOWN scroll longer notices; BACK closes.
 
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -12,7 +12,14 @@ class MessageView extends WatchUi.View {
     private var _w as Number = 360;
     private var _h as Number = 360;
     private var _cx as Number = 180;
-    private var _cy as Number = 180;
+    private var _lines as Array = [];
+    private var _font as Graphics.FontType = Graphics.FONT_XTINY;
+    private var _lineH as Number = 0;
+    private var _top as Number = 0;
+    private var _bottom as Number = 0;
+    private var _first as Number = 0;
+    private var _visible as Number = 1;
+    private var _built as Boolean = false;
 
     function initialize(msg as String) {
         View.initialize();
@@ -21,50 +28,61 @@ class MessageView extends WatchUi.View {
 
     function onLayout(dc as Graphics.Dc) as Void {
         _w = dc.getWidth();  _h = dc.getHeight();
-        _cx = _w / 2;        _cy = _h / 2;
+        _cx = _w / 2;
+        _built = false;
     }
 
-    function onUpdate(dc as Graphics.Dc) as Void {
-        // Read the real screen size straight from the drawing context. Relying on
-        // onLayout meant that if it hadn't run yet the view still held its 260x260
-        // defaults, so text was centred on x=130 instead of 180 on this 360px
-        // screen - it looked shifted left and high rather than centred.
+    private function prepareLayout(dc as Graphics.Dc) as Void {
+        if (_built && _w == dc.getWidth() && _h == dc.getHeight()) { return; }
         _w = dc.getWidth();
         _h = dc.getHeight();
         _cx = _w / 2;
-        _cy = _h / 2;
+        _font = Ui.bodyFont(24);
+        _lineH = dc.getFontHeight(_font)+2;
+        _top = _h*20/100;
+        _bottom = _h*80/100;
+        _lines = [];
+        var explicit = splitLines(_msg);
+        for (var i=0;i<explicit.size();i++) {
+            if (explicit[i].length() == 0) { _lines.add(""); continue; }
+            var wrapped = ChoiceView.wrap(dc,explicit[i],_font,_w*64/100);
+            for (var j=0;j<wrapped.size();j++) { _lines.add(wrapped[j]); }
+        }
+        _visible = (_bottom-_top)/_lineH;
+        if (_visible < 1) { _visible = 1; }
+        if (_visible > _lines.size()) { _visible = _lines.size(); }
+        _built = true;
+        clampScroll();
+    }
 
+    private function clampScroll() as Void {
+        var last = _lines.size()-_visible;
+        if (_first > last) { _first = last; }
+        if (_first < 0) { _first = 0; }
+    }
+    function scroll(delta as Number) as Void {
+        _first += delta; clampScroll(); WatchUi.requestUpdate();
+    }
+
+    function onUpdate(dc as Graphics.Dc) as Void {
+        prepareLayout(dc);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        var vc = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-
-        // A message containing "|" is split on those marks, so the caller can
-        // control exactly where each line breaks. Otherwise it word-wraps.
-        var lines;
-        var font;
-        var lh;
-        if (_msg.find("|") != null) {
-            lines = splitLines(_msg);
-            font = (lines.size() > 4) ? Graphics.FONT_XTINY : Graphics.FONT_SMALL;
-            lh   = (lines.size() > 4) ? 24 : 28;
-        } else {
-            var probe = ChoiceView.wrap(dc, _msg, Graphics.FONT_SMALL, _w * 74 / 100);
-            font = (probe.size() > 4) ? Graphics.FONT_XTINY : Graphics.FONT_SMALL;
-            lh   = (probe.size() > 4) ? 19 : 26;
-            lines = (font == Graphics.FONT_SMALL)
-                ? probe
-                : ChoiceView.wrap(dc, _msg, Graphics.FONT_XTINY, _w * 80 / 100);
-        }
-
-        var n = lines.size();
-        if (n > 9) { n = 9; }                     // never overflow the screen
-        var y = _cy - ((n - 1) * lh) / 2;
+        var y = _top+(_bottom-_top-_visible*_lineH)/2;
+        dc.setClip((_w-_w*64/100)/2,_top,_w*64/100,_bottom-_top);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < n; i++) {
-            dc.drawText(_cx, y + i * lh, font, lines[i], vc);
+        for (var i=0;i<_visible;i++) {
+            dc.drawText(_cx,y+i*_lineH,_font,_lines[_first+i],Graphics.TEXT_JUSTIFY_CENTER);
         }
-
+        dc.clearClip();
+        if (_first > 0) { Ui.scrollArrow(dc,_w,_h,true); }
+        if (_first+_visible < _lines.size()) { Ui.scrollArrow(dc,_w,_h,false); }
         Ui.back(dc, _w, _h, "OK");
+    }
+
+    (:testSupport)
+    function layoutInfo() as Array {
+        return [_first,_visible,_lines,_w*64/100,_top,_bottom,_lineH,_font];
     }
 
     // Splits a message on "|" into explicit lines.
@@ -83,6 +101,12 @@ class MessageView extends WatchUi.View {
 }
 
 class MessageDelegate extends WatchUi.BehaviorDelegate {
+    private function scroll(delta as Number) as Void {
+        var view = WatchUi.getCurrentView()[0];
+        if (view instanceof MessageView) { view.scroll(delta); }
+    }
+    function onPreviousPage() as Boolean { scroll(-1); return true; }
+    function onNextPage() as Boolean { scroll(1); return true; }
     function initialize() { BehaviorDelegate.initialize(); }
     function onBack() as Boolean { WatchUi.popView(WatchUi.SLIDE_DOWN); return true; }
     function onSelect() as Boolean { WatchUi.popView(WatchUi.SLIDE_DOWN); return true; }

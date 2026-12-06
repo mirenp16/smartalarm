@@ -4,8 +4,7 @@
 //   START #5 top-right     30 deg
 //   BACK  #6 bottom-right 330 deg
 //   UP    #3 mid-left     180 deg
-// DOWN (#4, 210 deg) and LIGHT (#2, 150 deg) are never labelled: DOWN only ever
-// scrolls, and LIGHT is reserved by the system for the backlight.
+// DOWN #4 is at 210 deg. LIGHT is reserved by the system for the backlight.
 //
 // Labels are drawn CURVED along the bezel using a vector font + drawRadialText.
 // Those aren't supported on every device, so we fall back to vertical stacked
@@ -19,11 +18,32 @@ import Toybox.Math;
 const UI_DEG_START = 30;
 const UI_DEG_BACK  = 330;
 const UI_DEG_UP    = 180;
+const UI_DEG_DOWN  = 210;
 const UI_GREEN = 0x00DD44;
 const UI_RED   = 0xFF4444;
 const UI_BLUE  = 0x33AAFF;
 
 class Ui {
+
+    private static var _bodyFonts = {};
+    static function bodyFont(size as Number) as Graphics.FontType {
+        if (_bodyFonts.hasKey(size)) { return _bodyFonts.get(size) as Graphics.FontType; }
+        var font = Graphics.FONT_XTINY;
+        try {
+            if (Graphics has :getVectorFont) {
+                var vector = Graphics.getVectorFont({
+                    :face=>["RobotoCondensedRegular","RobotoRegular"], :size=>size});
+                if (vector != null) { font = vector; }
+            }
+        } catch (e) { }
+        _bodyFonts.put(size,font);
+        return font;
+    }
+
+    static function headingFont(size as Number) as Graphics.FontType {
+        var font = _vectorFont(size);
+        return font != null ? font : Graphics.FONT_XTINY;
+    }
 
     // Arc + curved label at a button position.
     static function at(dc as Graphics.Dc, w as Number, h as Number,
@@ -45,6 +65,26 @@ class Ui {
     }
     static function up(dc as Graphics.Dc, w as Number, h as Number, l as String?) as Void {
         at(dc, w, h, UI_DEG_UP, UI_BLUE, l);
+    }
+
+    // Draw an actual arrow rather than a font glyph, so the cue also works
+    // when the device font has no arrow characters. Keep it beside the bezel.
+    static function scrollArrow(dc as Graphics.Dc, w as Number, h as Number,
+                                up as Boolean) as Void {
+        var deg = up ? UI_DEG_UP : UI_DEG_DOWN;
+        at(dc,w,h,deg,UI_BLUE,null);
+        var rad = deg.toFloat()*0.0174533;
+        var r = w/2-29;
+        var x = (w/2+r*Math.cos(rad)).toNumber();
+        var y = (h/2-r*Math.sin(rad)).toNumber();
+        var tip = up ? y-7 : y+7;
+        var wing = up ? tip+6 : tip-6;
+        dc.setColor(UI_BLUE,Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(3);
+        dc.drawLine(x,y-7,x,y+7);
+        dc.drawLine(x,tip,x-5,wing);
+        dc.drawLine(x,tip,x+5,wing);
+        dc.setPenWidth(1);
     }
 
     // Curved-or-vertical text at a bezel angle. `size` sets the vector font size.

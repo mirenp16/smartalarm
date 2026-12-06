@@ -31,6 +31,7 @@ class MainListMenu extends WatchUi.CustomMenu {
 
         addItem(new SimpleRow(:add, "Add Alarm"));
         addItem(new SimpleRow(:passcode, "Passcode Setup"));
+        addItem(new SimpleRow(:help, "Help"));
     }
 
     static function titleText() as String {
@@ -169,16 +170,19 @@ class MainListDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
 
         if (id == :active) {
-            // Entering from the main list means a NEW sleep session, so any
-            // snooze or ringing flag left over from a previous one is dropped.
-            AlarmStore.clearSessionState();
+            // Resume recent ringing/snooze state after an interruption.
+            AlarmStore.startActiveSession();
+            BedsideView.exitRequested = false;
             var bv = new BedsideView();
             WatchUi.switchToView(bv, new BedsideDelegate(bv), WatchUi.SLIDE_UP);
 
+        } else if (id == :help) {
+            var guide = new SetupGuideView(true);
+            WatchUi.switchToView(guide,new SetupGuideDelegate(guide),WatchUi.SLIDE_LEFT);
+
         } else if (id == :passcode) {
-            // Set the global code. It's shared by every alarm.
-            var pv = new PasscodeView(PC_MODE_SET, null);
-            WatchUi.pushView(pv, new PasscodeDelegate(pv), WatchUi.SLIDE_LEFT);
+            var settings = new PasscodeSetupMenu();
+            WatchUi.pushView(settings, new PasscodeSetupDelegate(), WatchUi.SLIDE_LEFT);
 
         } else if (id == :add) {
             if (AlarmStore.isFull()) {

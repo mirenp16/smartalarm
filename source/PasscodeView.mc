@@ -19,6 +19,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
+import Toybox.Timer;
 
 const PC_MODE_ENTER = 0;
 const PC_MODE_SET   = 1;
@@ -40,12 +41,47 @@ class PasscodeView extends WatchUi.View {
     private var _cx as Number = 180;
     private var _cy as Number = 180;
 
+    public var guardAlarms as Boolean = false;
+    private var _guardTimer as Timer.Timer?;
+
     public var onOk as Method?;   // run by the delegate AFTER this view closes
 
     function initialize(mode as Number, callback as Method?) {
         View.initialize();
         _mode = mode;
         onOk = callback;
+    }
+
+    // An exit prompt must not silently disarm Active Alarm Mode. When an
+    // alarm becomes due, abandon this exit attempt and return to the alarm view.
+    function onShow() as Void {
+        if (guardAlarms && _guardTimer == null) {
+            _guardTimer = new Timer.Timer();
+            _guardTimer.start(method(:checkAlarms), TICK_FAST_MS, true);
+        }
+    }
+
+    function onHide() as Void {
+        if (_guardTimer != null) { _guardTimer.stop(); _guardTimer = null; }
+        if (guardAlarms) { SleepDetector.stopSensor(); }
+    }
+
+    function checkAlarms() as Void {
+        var now = AlarmClock.now().value();
+        try {
+            if (AlarmEngine.shouldSampleAt(AlarmEngine.secsUntilNextTarget(now))) {
+                SleepDetector.startSensor();
+                SleepDetector.sample();
+            } else {
+                SleepDetector.stopSensor();
+            }
+        } catch (e) { }
+        var id = AlarmEngine.evaluate(now);
+        if (id >= 0) {
+            AlarmStore.beginRing(id);
+            onOk = null;
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+        }
     }
 
     function onLayout(dc as Graphics.Dc) as Void {
@@ -211,7 +247,7 @@ class PasscodeDelegate extends WatchUi.BehaviorDelegate {
         // In Setup, once the code is saved the confirmation is showing - a second
         // START closes the screen (previously nothing happened here).
         if (_view.isSetMode() && _view.isSaved()) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            closeSet();
             return true;
         }
 
@@ -231,9 +267,16 @@ class PasscodeDelegate extends WatchUi.BehaviorDelegate {
 
     function onBack() as Boolean {
         if (_view.back()) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            closeSet();
         }
         return true;
+    }
+
+    // Continue onboarding only if a code was saved; cancellation just returns.
+    private function closeSet() as Void {
+        var cb = _view.isSaved() ? _view.onOk : null;
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        if (cb != null) { cb.invoke(); }
     }
 
     // Touch ignored so a palm/stray touch can't interfere.
