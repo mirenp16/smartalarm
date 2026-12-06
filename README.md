@@ -54,12 +54,12 @@ after the original alarm time.
 | Snooze while ringing | Press START to reveal controls, then START again |
 | Dismiss or exit Active Alarm Mode | BACK then UP; enter the passcode if enabled |
 | Passcode entry | UP/DOWN changes a digit; START advances or submits |
-| Default Passcodes | ON/OFF in Passcode Setup; applies to new alarms only |
+| Passcode Setup → New Alarms | ON/OFF in Passcode Setup; applies to new alarms only |
 | Default passcode | `0000`; change it in Passcode Setup |
 | Recovery code | `1234`; shown and prefilled after five wrong attempts |
 
 Your setup choice sets the passcode default for new alarms. Change it later in
-**Passcode Setup → Default Passcodes**; the switch saves immediately. Use
+**Passcode Setup → New Alarms**; the switch saves immediately. Use
 **Change Passcode** in that menu to change the shared code. Existing alarms keep
 their settings, and each alarm can override the default in its settings.
 Passcodes provide wake-up friction, not security.

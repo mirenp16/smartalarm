@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 class PasscodeSetupMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Passcode Setup"});
-        addItem(new WatchUi.ToggleMenuItem("Default Passcodes", "New alarms only",
+        addItem(new WatchUi.ToggleMenuItem("New Alarms", null,
             :defaultPc, AlarmStore.defaultPasscodeOn(), null));
         addItem(new WatchUi.MenuItem("Change Passcode", null, :changeCode, null));
     }

@@ -43,7 +43,7 @@ labelled LATER: it opens the main list without completing setup, so setup
 returns on the next launch. A code saved after YES is stored immediately,
 independent of the pending answer.
 
-Passcode Setup in the main menu has a Default Passcodes switch and a separate
+Passcode Setup in the main menu has a New Alarms switch and a separate
 Change Passcode action. The switch saves immediately; changing it does not
 change the shared code or setup completion.
 

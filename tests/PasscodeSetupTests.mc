@@ -23,7 +23,7 @@ function passcodeDefaultSwitchPersistsWithoutChangingSavedAlarms(logger as Test.
         Test.assert(toggle.isEnabled() == !enabled);
         Test.assert(menu.findItemById(:changeCode) >= 0);
         // Native Menu2 toggles the item before dispatching onSelect.
-        delegate.onSelect(new WatchUi.ToggleMenuItem("Default Passcodes", null,
+        delegate.onSelect(new WatchUi.ToggleMenuItem("New Alarms", null,
             :defaultPc,enabled,null));
         AlarmStore.invalidate();
         Test.assert(AlarmStore.defaultPasscodeOn() == enabled);
